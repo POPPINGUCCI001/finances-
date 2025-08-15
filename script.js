@@ -69,9 +69,12 @@ function simulate(cards, monthlyBudget, strategy, maxMonths = 600) {
     const minimums = Object.fromEntries(cardsCopy.map(c => [c.id, calcMinPayment(opening[c.id], c.minPct, c.minFloor)]));
     const interests = Object.fromEntries(cardsCopy.map(c => [c.id, opening[c.id] > 0 ? opening[c.id] * monthlyRate(c.apr) : 0]));
 
+    // Apply monthly interest and accumulate once per month (not per-card payment)
+    const monthlyInterestSum = Object.values(interests).reduce((s, v) => s + v, 0);
     for (const c of cardsCopy) {
       c.balance += interests[c.id];
     }
+    totalInterestAccrued += monthlyInterestSum;
 
     let budget = monthlyBudget;
     const paid = Object.fromEntries(cardsCopy.map(c => [c.id, { min: 0, extra: 0 }]));
@@ -84,7 +87,6 @@ function simulate(cards, monthlyBudget, strategy, maxMonths = 600) {
       c.balance = Math.max(0, c.balance - applied);
       budget -= applied;
       paid[c.id].min += applied;
-      totalInterestAccrued += interests[c.id];
     }
 
     // Target extra by chosen order
